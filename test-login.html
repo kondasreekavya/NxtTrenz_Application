@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nxt Trenz Login Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .input-container {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #0b69ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .error-message {
+            color: red;
+            margin-top: 10px;
+        }
+        .success-message {
+            color: green;
+            margin-top: 10px;
+        }
+        .debug-info {
+            background: #f8f9fa;
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Nxt Trenz Login Test</h2>
+        
+        <form id="loginForm">
+            <div class="input-container">
+                <label for="username">USERNAME</label>
+                <input type="text" id="username" placeholder="Username" value="testuser">
+            </div>
+            
+            <div class="input-container">
+                <label for="password">PASSWORD</label>
+                <input type="password" id="password" placeholder="Password" value="testpass">
+            </div>
+            
+            <button type="submit">Login</button>
+            
+            <div id="message"></div>
+        </form>
+        
+        <div class="debug-info" id="debugInfo">
+            <strong>Debug Info:</strong><br>
+            <span id="debugText">Ready to test...</span>
+        </div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const messageDiv = document.getElementById('message');
+        const debugText = document.getElementById('debugText');
+        
+        function updateDebug(message) {
+            debugText.innerHTML += message + '<br>';
+            console.log(message);
+        }
+        
+        function showMessage(message, isError = false) {
+            messageDiv.innerHTML = `<div class="${isError ? 'error-message' : 'success-message'}">${message}</div>`;
+        }
+        
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            updateDebug('Form submitted');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            updateDebug(`Attempting login with: ${username}`);
+            
+            try {
+                // Test with mock data first
+                updateDebug('Testing with mock data...');
+                
+                // Simulate successful login
+                const mockUser = {
+                    id: 1,
+                    username: username,
+                    email: 'test@example.com',
+                    role: 'user'
+                };
+                
+                const mockToken = 'mock-jwt-token-' + Date.now();
+                
+                // Store in localStorage
+                localStorage.setItem('token', mockToken);
+                localStorage.setItem('user', JSON.stringify(mockUser));
+                
+                updateDebug('Mock login successful!');
+                updateDebug('Token stored: ' + mockToken);
+                updateDebug('User stored: ' + JSON.stringify(mockUser));
+                
+                showMessage('Mock login successful! Check localStorage and try the real app.');
+                
+                // Try real API call
+                updateDebug('Now trying real API call...');
+                
+                const response = await fetch('http://localhost:5000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                updateDebug(`API Response status: ${response.status}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateDebug('Real API login successful!');
+                    updateDebug('API Response: ' + JSON.stringify(data));
+                    
+                    // Update with real data
+                    localStorage.setItem('token', data.jwt_token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    
+                    showMessage('Real API login successful! Redirecting...');
+                    
+                    // Redirect to home
+                    setTimeout(() => {
+                        window.location.href = 'http://localhost:3000';
+                    }, 1000);
+                } else {
+                    const errorData = await response.json();
+                    updateDebug('API login failed: ' + errorData.message);
+                    showMessage('API login failed: ' + errorData.message, true);
+                }
+                
+            } catch (error) {
+                updateDebug('Error: ' + error.message);
+                showMessage('Error: ' + error.message, true);
+            }
+        });
+        
+        // Check if already logged in
+        const existingToken = localStorage.getItem('token');
+        if (existingToken) {
+            updateDebug('Already logged in with token: ' + existingToken);
+            showMessage('Already logged in! <a href="http://localhost:3000">Go to app</a>');
+        }
+    </script>
+</body>
+</html>
+
+
